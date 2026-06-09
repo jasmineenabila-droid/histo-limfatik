@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Latihan Histologi Limfatik</title>
+    <style>
+        :root {
+            --primary: #512da8;
+            --primary-dark: #311b92;
+            --secondary: #f5f5f7;
+            --text: #1d1d1f;
+            --success: #00875a;
+            --danger: #de350b;
+            --border: #d2d2d7;
+            --shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f5f5f7;
+            color: var(--text);
+            line-height: 1.6;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 14px;
+            box-shadow: var(--shadow);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--secondary);
+        }
+
+        header h1 {
+            color: var(--primary-dark);
+            font-size: 24px;
+            margin-bottom: 6px;
+        }
+
+        header p {
+            color: #86868b;
+            font-size: 14px;
+        }
+
+        /* Progress Tracker */
+        .progress-container {
+            margin-bottom: 25px;
+        }
+        .progress-bar-bg {
+            background: var(--secondary);
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            background: var(--primary);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #6e6e73;
+            margin-top: 6px;
+            font-weight: 600;
+        }
+
+        /* Quiz Layout */
+        .quiz-card {
+            display: none;
+        }
+        .quiz-card.active {
+            display: block;
+        }
+
+        .question-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--text);
+        }
+
+        /* Image Frame */
+        .image-wrapper {
+            position: relative;
+            width: 100%;
+            max-height: 400px;
+            overflow: hidden;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            margin-bottom: 20px;
+            background: #fbfbfd;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+        }
+
+        .image-wrapper img {
+            max-width: 100%;
+            max-height: 400px;
+            object-fit: contain;
+        }
+
+        .image-loading {
+            position: absolute;
+            font-size: 14px;
+            color: #86868b;
+        }
+
+        .image-hint {
+            position: absolute;
+            bottom: 8px;
+            right: 8px;
+            background: rgba(29, 29, 31, 0.8);
+            color: #ffffff;
+            padding: 4px 8px;
+            font-size: 11px;
+            border-radius: 4px;
+            pointer-events: none;
+        }
+
+        /* Question Form Controls */
+        .inputs-container {
+            margin-top: 15px;
+        }
+
+        .input-group {
+            margin-bottom: 16px;
+            background: var(--secondary);
+            padding: 16px;
+            border-radius: 10px;
+            border-left: 4px solid var(--primary);
+        }
+
+        .input-label {
+            font-weight: 600;
+            font-size: 14px;
+            margin-bottom: 8px;
+            color: var(--text);
+            display: block;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 12px;
+            font-size: 15px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            outline: none;
+            background-color: #ffffff;
+            transition: border-color 0.2s;
+        }
+
+        .input-field:focus {
+            border-color: var(--primary);
+        }
+
+        /* Answer Feedback boxes */
+        .feedback-box {
+            margin-top: 10px;
+            font-size: 14px;
+            display: none;
+            font-weight: 600;
+        }
+        .feedback-box.correct {
+            color: var(--success);
+        }
+        .feedback-box.wrong {
+            color: var(--danger);
+        }
+        .correct-answer-display {
+            font-size: 13px;
+            color: #6e6e73;
+            margin-top: 2px;
+            font-style: italic;
+            font-weight: normal;
+        }
+
+        /* Master Control Toolbar */
+        .nav-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 22px;
+            font-size: 15px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.15s ease, opacity 0.15s ease;
+        }
+
+        .btn-secondary {
+            background: #e8e8ed;
+            color: #1d1d1f;
+        }
+        .btn-secondary:hover:not(:disabled) {
+            background: #d2d2d7;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: var(--primary-dark);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        .btn-success:hover {
+            opacity: 0.9;
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* Lightbox Overlay System */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.88);
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .modal-content-wrapper {
+            position: relative;
+            max-width: 95%;
+            max-height: 82%;
+            overflow: auto;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #1c1c1e;
+            border-radius: 6px;
+        }
+
+        .modal-img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            transform: scale(1);
+            transition: transform 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            cursor: zoom-in;
+        }
+
+        .modal-controls {
+            margin-top: 15px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .modal-btn {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .modal-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 25px;
+            color: #ffffff;
+            font-size: 38px;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        /* Grading Summary Area */
+        .result-section {
+            display: none;
+            text-align: center;
+            padding: 20px 0;
+        }
+        .score-circle {
+            width: 125px;
+            height: 125px;
+            border-radius: 50%;
+            background: var(--secondary);
+            border: 5px solid var(--primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--primary-dark);
+            margin: 20px auto;
+        }
+        .result-details {
+            margin-bottom: 25px;
+            font-size: 16px;
+        }
+
+        @media(max-width: 600px) {
+            body { padding: 8px; }
+            .container { padding: 15px; }
+            button { padding: 10px 16px; font-size: 14px; }
+            header h1 { font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Latihan Mandiri Histologi Organ Limfatik</h1>
+        <p>Jawab pertanyaan sesuai penunjuk gambar sediaan secara mandiri dan komprehensif.</p>
+    </header>
+
+    <div class="progress-container" id="progressContainer">
+        <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progressBarFill"></div>
+        </div>
+        <div class="progress-text">
+            <span id="progressTextNum">Soal 1 dari X</span>
+            <span id="progressPercent">0% Selesai</span>
+        </div>
+    </div>
+
+    <div id="quizContainer"></div>
+
+    <div id="resultSection" class="result-section">
+        <h2>Latihan Selesai!</h2>
+        <div class="score-circle" id="scoreCircle">0</div>
+        <div class="result-details" id="resultDetails"></div>
+        <button class="btn-primary" onclick="restartQuiz()">Coba Latihan Lagi</button>
+    </div>
+
+    <div class="nav-controls" id="navControls">
+        <button class="btn-secondary" id="btnPrev" onclick="changeQuestion(-1)">Sebelumnya</button>
+        <button class="btn-success" id="btnCheck" onclick="checkCurrentQuestion()">Cek Jawaban</button>
+        <button class="btn-primary" id="btnNext" onclick="changeQuestion(1)">Selanjutnya</button>
+    </div>
+</div>
+
+<div id="imageModal" class="modal">
+    <span class="close-modal" onclick="closeLightbox()">&times;</span>
+    <div class="modal-content-wrapper">
+        <img class="modal-img" id="modalImg" src="" alt="Zoomed View" onclick="toggleZoomInModal()">
+    </div>
+    <div class="modal-controls">
+        <button class="modal-btn" onclick="zoomModal(0.2)">Zoom In (+)</button>
+        <button class="modal-btn" onclick="zoomModal(-0.2)">Zoom Out (-)</button>
+        <button class="modal-btn" onclick="resetZoomModal()">Reset</button>
+    </div>
+</div>
+
+<script>
+    // Data Soal diekstrak secara eksklusif dan terurut tepat dari teks file asli Anda 
+    const quizData = [
+        {
+            img: "https://i.ibb.co.com/gZ7sxYjZ/image.png",
+            questions: [
+                { label: "Bentukan yang ditunjuk panah hitam?", answers: ["Germinal center", "Pusat germinal", "Centrum germinal"] },
+                { label: "Bagian gelap yang ditunjuk panah merah?", answers: ["Primary nodule", "Nodul primer", "Nodulus primer", "Nodulus limfaticus primer"] },
+                { label: "Sediaan?", answers: ["Kelenjar getah bening", "KGB", "Lymph node", "Nodus lymphaticus"] }
+            ]
+        },
+        {
+            img: "https://i.ibb.co.com/6Rn2L6rp/image.png",
+            questions: [
+                { label: "Bentukan yang ditunjuk?", answers: ["Medullary cord", "Korda medularis", "Chorda medullaris"] },
+                { label: "Berada pada bagian?", answers: ["Medula", "Medulla"] },
+                { label: "Berisi jaringan?", answers: ["Limfoid padat", "Jaringan limfoid padat", "Dense lymphoid tissue"] },
+                { label: "Sediaan?", answers: ["Kelenjar getah bening", "KGB", "Lymph node", "Nodus lymphaticus"] }
+            ]
+        },
+        {
+            img: "https://i.ibb.co.com/r2ZyqmsY/image.png",
+            questions: [
+                { label: "Seluruh bentukan bulat yang ditunjuk panah merah?", answers: ["Limfoid nodule", "Limfoid nodulus", "Lymphoid nodule", "Nodulus limfaticus"] },
+                { label: "Berisi jaringan?", answers: ["Limfoid padat", "Jaringan limfoid padat", "Dense lymphoid tissue"] },
+                { label: "Ruangan ditunjuk panah hitam?", answers: ["Sinus medullaris", "Sinus medularis", "Medullary sinus"] },
+                { label: "Berisi jaringan?", answers: ["Limfoid kendor", "Limfoid longgar", "Jaringan limfoid kendor", "Jaringan limfoid longgar", "Loose lymphoid tissue"] }
+            ]
+        },
+        {
+            img: "https://i.ibb.co.com/cc3fgtm3/image.png",
+            questions: [
+                { label: "Ruangan yang ditunjuk?", answers: ["Sinus subcapsular", "Sinus subkapsularis", "Subcapsular sinus"] },
+                { label: "Berisi jaringan?", answers: ["Limfoid kendor", "Limfoid longgar", "Jaringan limfoid kendor", "Jaringan limfoid longgar"] },
+                { label: "Berada pada bagian?", answers: ["Cortex", "Korteks"] },
+                { label: "Sediaan?", answers: ["Kelenjar getah bening", "KGB", "Lymph node", "Nodus lymphaticus"] }
+            ]
+        },
+        {
+            img: "https://i.ibb.co.com/DfPXqWVh/image.png",
+            questions: [
+                { label: "Ruangan yang ditunjuk?", answers: ["Sinus trabekularis", "Sinus trabecularis", "Trabecular sinus"] },
+                { label: "Berisi jaringan?", answers: ["Limfoid kendor", "Limfoid longgar", "Jaringan limfoid kendor", "Jaringan limfoid longgar"] },
+                { label: "Tepat diatas petunjuk adalah bentukan?", answers: ["Trabekula", "Trabecula"] }
+            ]
+        },
+        {
+            img: "https://i.ibb.co.com/PsSh5vGf/image.png",
+            questions: [
+                { label: "Nama khusus lumen ditunjuk?", answers: ["Arteri centralis", "Arteria centralis", "Central artery", "Arteri sentralis"] },
+                { label: "Berada pada bentukan?", answers: ["Pulpa putih", "White pulp"] },
+                { label: "Sediaan?", answers: ["Lien", "Limpa", "Spleen"] }
+            ]
+        },
+        {
+            img: "https://i.ibb.co.com/rR10ChvZ/image.png",
+            questions: [
+                { label: "Daerah yang ditunjuk panah hitam?", answers: ["Zona marginalis", "Marginal zone"] },
+                { label: "Merupakan batas peralihan antara bentukan dan daerah?", answers: ["Pulpa putih dan pulpa merah", "Pulpa merah dan pulpa putih", "White pulp and red pulp"] }
+            ]
+        },
+        {
+            img: "https://i.ibb.co.com/svjTDLpr/image.png",
+            questions: [
+                { label: "Nama khusus jaringan yang ditunjuk adalah?", answers: ["Billroth cord", "Korda billroth", "Splenic cord", "Chorda splenic"] },
+                { label: "Pada daerah?", answers: ["Pulpa merah", "Red pulp"] },
+                { label: "Sediaan?", answers: ["Lien", "Limpa", "Spleen"] }
+            ]
+        },
+        {
+            img: "https://i.ibb.co.com/V0zVRwH3/image.png",
+            questions: [
+                { label: "Bentukan yang ditunjuk?", answers: ["Hassal corpuscle", "Hassall corpuscle", "Korpuskel hassal", "Badan hassall", "Corpusculum thymicum"] },
+                { label: "Pada bagian?", answers: ["Medula", "Medulla"] },
+                { label: "Sediaan?", answers: ["Thymus", "Timus"] }
+            ]
+        },
+        {
+            img: "https://i.ibb.co.com/ccWHSfk3/image.png",
+            questions: [
+                { label: "Pada gambar sediaan berikut ini menunjukkan organ limfatik yang mana?", answers: ["Tonsila palatina", "Tonsil palatina", "Palatine tonsil"] }
+            ]
+        },
+        {
+            img: "https://i.ibb.co.com/zTgF55w9/image.png",
+            questions: [
+                { label: "Pada gambar sediaan berikut ini menunjukkan organ limfatik yang mana?", answers: ["Tonsila lingualis", "Tonsil lingualis", "Lingual tonsil"] }
+            ]
+        },
+        {
+            img: "https://i.ibb.co.com/gZSk3cqV/image.png",
+            questions: [
+                { label: "Pada gambar sediaan berikut ini menunjukkan organ limfatik yang mana?", answers: ["Tonsila pharyngica", "Tonsila faringea", "Tonsil faringis", "Tonsil faringea", "Pharyngeal tonsil", "Adenoid"] }
+            ]
+        }
+    ];
+
+    let currentIdx = 0;
+    const userAnswers = {}; // Format: { "soalIdx_subIdx": {text: "", checked: false, isCorrect: false} }
+    let currentScale = 1;
+
+    // Inisialisasi Kerangka Aplikasi
+    function initQuiz() {
+        const container = document.getElementById('quizContainer');
+        container.innerHTML = '';
+
+        quizData.forEach((data, sIdx) => {
+            let card = document.createElement('div');
+            card.className = `quiz-card ${sIdx === 0 ? 'active' : ''}`;
+            card.id = `card-${sIdx}`;
+
+            let qTitle = document.createElement('div');
+            qTitle.className = 'question-title';
+            qTitle.innerText = `Perhatikan gambar sediaan berikut untuk melengkapi kotak isian:`;
+            card.appendChild(qTitle);
+
+            // Frame Gambar + Sistem Indikator Loading
+            let imgWrapper = document.createElement('div');
+            imgWrapper.className = 'image-wrapper';
+            imgWrapper.onclick = () => openLightbox(data.img);
+
+            let loader = document.createElement('div');
+            loader.className = 'image-loading';
+            loader.innerText = 'Memuat gambar sediaan limfatik...';
+            imgWrapper.appendChild(loader);
+
+            let imgNode = document.createElement('img');
+            imgNode.src = data.img;
+            imgNode.alt = `Sediaan Limfatik ${sIdx+1}`;
+            imgNode.loading = "lazy";
+            imgNode.onload = () => { loader.style.display = 'none'; };
+            imgNode.onerror = () => { loader.innerText = 'Gambar gagal dimuat dari hosting external.'; };
+            imgWrapper.appendChild(imgNode);
+
+            let hint = document.createElement('div');
+            hint.className = 'image-hint';
+            hint.innerText = 'Klik Gambar untuk Memperbesar & Zoom';
+            imgWrapper.appendChild(hint);
+
+            card.appendChild(imgWrapper);
+
+            // Penataan Daftar Pertanyaan Esai Pendek
+            let inputsContainer = document.createElement('div');
+            inputsContainer.className = 'inputs-container';
+
+            data.questions.forEach((q, qIdx) => {
+                let uniqueKey = `${sIdx}_${qIdx}`;
+                userAnswers[uniqueKey] = { text: "", checked: false, isCorrect: false };
+
+                let group = document.createElement('div');
+                group.className = 'input-group';
+
+                let label = document.createElement('span');
+                label.className = 'input-label';
+                label.innerText = `${q.label}`;
+                group.appendChild(label);
+
+                let input = document.createElement('input');
+                input.type = 'text';
+                input.className = 'input-field';
+                input.id = `input-${uniqueKey}`;
+                input.placeholder = 'Ketik nomenklatur / struktur histologi...';
+                input.oninput = (e) => {
+                    userAnswers[uniqueKey].text = e.target.value;
+                };
+                group.appendChild(input);
+
+                let feedback = document.createElement('div');
+                feedback.className = 'feedback-box';
+                feedback.id = `feedback-${uniqueKey}`;
+                group.appendChild(feedback);
+
+                inputsContainer.appendChild(group);
+            });
+
+            card.appendChild(inputsContainer);
+            container.appendChild(card);
+        });
+
+        updateNavigation();
+    }
+
+    // Navigasi Slider Soal
+    function changeQuestion(direction) {
+        saveCurrentInputs();
+
+        document.getElementById(`card-${currentIdx}`).classList.remove('active');
+        currentIdx += direction;
+
+        if (currentIdx >= quizData.length) {
+            document.getElementById(`card-${quizData.length-1}`).classList.add('active');
+            showFinalResults();
+            return;
+        }
+
+        document.getElementById(`card-${currentIdx}`).classList.add('active');
+        document.getElementById('resultSection').style.display = 'none';
+        document.getElementById('quizContainer').style.display = 'block';
+
+        updateNavigation();
+    }
+
+    function saveCurrentInputs() {
+        quizData[currentIdx].questions.forEach((_, qIdx) => {
+            let uniqueKey = `${currentIdx}_${qIdx}`;
+            let inputDom = document.getElementById(`input-${uniqueKey}`);
+            if (inputDom) {
+                userAnswers[uniqueKey].text = inputDom.value;
+            }
+        });
+    }
+
+    function updateNavigation() {
+        document.getElementById('btnPrev').disabled = (currentIdx === 0);
+        
+        if (currentIdx === quizData.length - 1) {
+            document.getElementById('btnNext').innerText = "Selesai & Lihat Skor";
+        } else {
+            document.getElementById('btnNext').innerText = "Selanjutnya";
+        }
+
+        // Kalkulasi Progress Bar Atas
+        let pct = Math.round(((currentIdx) / quizData.length) * 100);
+        document.getElementById('progressBarFill').style.width = `${pct}%`;
+        document.getElementById('progressTextNum').innerText = `Soal ${currentIdx + 1} dari ${quizData.length}`;
+        document.getElementById('progressPercent').innerText = `${pct}% Selesai`;
+
+        // Manajemen Kunci Form Berdasarkan Status Cek Jawaban
+        let isCurrentChecked = quizData[currentIdx].questions.every((_, qIdx) => userAnswers[`${currentIdx}_${qIdx}`].checked);
+        if (isCurrentChecked) {
+            document.getElementById('btnCheck').disabled = true;
+            disableCurrentInputs(true);
+        } else {
+            document.getElementById('btnCheck').disabled = false;
+            disableCurrentInputs(false);
+        }
+    }
+
+    function disableCurrentInputs(status) {
+        quizData[currentIdx].questions.forEach((_, qIdx) => {
+            let inputDom = document.getElementById(`input-${currentIdx}_${qIdx}`);
+            if (inputDom) inputDom.disabled = status;
+        });
+    }
+
+    // Perhitungan Levenshtein Distance untuk Deteksi Typo Ringan secara Cerdas
+    function getLevenshteinDistance(a, b) {
+        const matrix = [];
+        for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+        for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+
+        for (let i = 1; i <= b.length; i++) {
+            for (let j = 1; j <= a.length; j++) {
+                if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                    matrix[i][j] = matrix[i - 1][j - 1];
+                } else {
+                    matrix[i][j] = Math.min(
+                        matrix[i - 1][j - 1] + 1, // substitusi
+                        matrix[i][j - 1] + 1,     // insersi
+                        matrix[i - 1][j] + 1      // delesi
+                    );
+                }
+            }
+        }
+        return matrix[b.length][a.length];
+    }
+
+    function smartCheck(userInput, allowedAnswers) {
+        let cleanInput = userInput.trim().toLowerCase().replace(/\s+/g, ' ');
+        if (!cleanInput) return false;
+
+        for (let ans of allowedAnswers) {
+            let cleanAns = ans.trim().toLowerCase().replace(/\s+/g, ' ');
+            
+            // 1. Cocok Sempurna
+            if (cleanInput === cleanAns) return true;
+
+            // 2. Normalisasi Karakter Umum & Fleksibilitas Sinonim Bahasa Indonesia-Inggris
+            let normalizedInput = cleanInput.replace(/\bkgb\b/g, 'kelenjar getah bening').replace(/\blimfoid\b/g, 'lymphoid').replace(/\bnodule\b/g, 'nodul').replace(/\bnodulus\b/g, 'nodul').replace(/\bcentralis\b/g, 'sentralis').replace(/\bmedula\b/g, 'medulla');
+            let normalizedAns = cleanAns.replace(/\bkgb\b/g, 'kelenjar getah bening').replace(/\blimfoid\b/g, 'lymphoid').replace(/\bnodule\b/g, 'nodul').replace(/\bnodulus\b/g, 'nodul').replace(/\bcentralis\b/g, 'sentralis').replace(/\bmedula\b/g, 'medulla');
+            if (normalizedInput === normalizedAns) return true;
+
+            // 3. Batas Toleransi Jarak Edit Typo Ringan
+            if (cleanAns.length > 4) {
+                let distance = getLevenshteinDistance(cleanInput, cleanAns);
+                let maxAllowedDistance = cleanAns.length >= 12 ? 2 : 1;
+                if (distance <= maxAllowedDistance) return true;
+            }
+        }
+        return false;
+    }
+
+    // Pengecekan Halaman Aktif saat Tombol "Cek Jawaban" Ditekan
+    function checkCurrentQuestion() {
+        saveCurrentInputs();
+        let data = quizData[currentIdx];
+
+        data.questions.forEach((q, qIdx) => {
+            let uniqueKey = `${currentIdx}_${qIdx}`;
+            let state = userAnswers[uniqueKey];
+            let isCorrect = smartCheck(state.text, q.answers);
+
+            state.checked = true;
+            state.isCorrect = isCorrect;
+
+            let feedbackDom = document.getElementById(`feedback-${uniqueKey}`);
+            let inputDom = document.getElementById(`input-${uniqueKey}`);
+
+            feedbackDom.style.display = 'block';
+            inputDom.disabled = true;
+
+            if (isCorrect) {
+                feedbackDom.className = "feedback-box correct";
+                feedbackDom.innerHTML = `✓ Benar!`;
+                inputDom.style.borderColor = "var(--success)";
+                inputDom.style.background = "#e6f4ea";
+            } else {
+                feedbackDom.className = "feedback-box wrong";
+                feedbackDom.innerHTML = `✗ Kurang tepat. <div class="correct-answer-display">Kunci Dokumen asli: <strong>${q.answers[0]}</strong></div>`;
+                inputDom.style.borderColor = "var(--danger)";
+                inputDom.style.background = "#fce8e6";
+            }
+        });
+
+        document.getElementById('btnCheck').disabled = true;
+    }
+
+    // Kalkulasi Rekap Nilai Akhir
+    function showFinalResults() {
+        document.getElementById('quizContainer').style.display = 'none';
+        document.getElementById('navControls').style.display = 'none';
+        document.getElementById('progressContainer').style.display = 'none';
+
+        let totalQuestions = 0;
+        let totalCorrect = 0;
+
+        for (let key in userAnswers) {
+            totalQuestions++;
+            if (userAnswers[key].isCorrect) {
+                totalCorrect++;
+            }
+        }
+
+        let finalScore = Math.round((totalCorrect / totalQuestions) * 100);
+
+        let scoreCircle = document.getElementById('scoreCircle');
+        scoreCircle.innerText = finalScore;
+        
+        if(finalScore >= 75) {
+            scoreCircle.style.borderColor = "var(--success)";
+        } else if(finalScore >= 50) {
+            scoreCircle.style.borderColor = "var(--primary)";
+        } else {
+            scoreCircle.style.borderColor = "var(--danger)";
+        }
+
+        let resultDetails = document.getElementById('resultDetails');
+        resultDetails.innerHTML = `
+            <p style="margin-bottom: 10px; font-size:17px;">Skor total Anda: Jawab benar <strong>${totalCorrect}</strong> dari total <strong>${totalQuestions}</strong> sub-pertanyaan.</p>
+            <p style="color: #6e6e73; font-size:14px;">Cakupan Organ Limfatik: Kelenjar Getah Bening (Germinal Center, Medullary Cord, Sinus Subcapsular/Trabekular), Lien/Spala (Pulpa Putih/Merah, Arteri Centralis, Billroth Cord), Thymus (Hassall Corpuscle), serta identifikasi Tonsila Palatina, Lingualis, dan Pharyngica.</p>
+        `;
+
+        document.getElementById('resultSection').style.display = 'block';
+    }
+
+    // Reset Ulang Quiz
+    function restartQuiz() {
+        currentIdx = 0;
+        for (let key in userAnswers) {
+            userAnswers[key] = { text: "", checked: false, isCorrect: false };
+        }
+
+        document.getElementById('resultSection').style.display = 'none';
+        document.getElementById('quizContainer').style.display = 'block';
+        document.getElementById('navControls').style.display = 'flex';
+        document.getElementById('progressContainer').style.display = 'block';
+
+        initQuiz();
+    }
+
+    // Kontrol Lightbox Viewer Gambar
+    function openLightbox(src) {
+        let modal = document.getElementById('imageModal');
+        let modalImg = document.getElementById('modalImg');
+        modal.style.display = "flex";
+        modalImg.src = src;
+        resetZoomModal();
+    }
+
+    function closeLightbox() {
+        document.getElementById('imageModal').style.display = "none";
+    }
+
+    function zoomModal(amount) {
+        let modalImg = document.getElementById('modalImg');
+        currentScale += amount;
+        if (currentScale < 0.5) currentScale = 0.5;
+        if (currentScale > 3) currentScale = 3;
+        modalImg.style.transform = `scale(${currentScale})`;
+        
+        if (currentScale > 1) {
+            modalImg.style.cursor = "zoom-out";
+        } else {
+            modalImg.style.cursor = "zoom-in";
+        }
+    }
+
+    function toggleZoomInModal() {
+        if (currentScale === 1) {
+            zoomModal(0.8);
+        } else {
+            resetZoomModal();
+        }
+    }
+
+    function resetZoomModal() {
+        currentScale = 1;
+        let modalImg = document.getElementById('modalImg');
+        modalImg.style.transform = `scale(1)`;
+        modalImg.style.cursor = "zoom-in";
+    }
+
+    // Menutup modal dengan tombol Escape (ESC) pada keyboard
+    window.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeLightbox();
+        }
+    });
+
+    window.onload = initQuiz;
+</script>
+
+</body>
+</html>
